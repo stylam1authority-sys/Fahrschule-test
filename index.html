@@ -151,10 +151,42 @@ function ueberKlick(){
  const ok=document.getElementById('ok');
  ok.insertAdjacentHTML('beforebegin','<details class="box" id="ueber"><summary><b>Über diese App</b></summary><p><b>Fahrstunden-Driver</b><br>Installierte Version: '+APP_VERSION+'</p><p><b>Hersteller</b><br>Cihan Özerden</p><p><b>Support</b><br><a href="mailto:support@fahrstunden-driver.de" style="color:inherit;text-decoration:underline">support@fahrstunden-driver.de</a></p></details>');
 }
+function datenKlick(){
+ document.getElementById('ueber').insertAdjacentHTML('beforebegin','<details class="box" id="sicherung"><summary><b>Datensicherung</b></summary><p>Schüler, Fahrstunden und Einstellungen als Datei speichern oder aus einer Datei übernehmen. Die Datei enthält persönliche Daten.</p><div class="row"><button class="sec" id="sichern">Daten sichern</button><button class="sec" id="holen">Daten wiederherstellen</button></div><input type="file" id="datei" accept=".json,application/json" hidden><p id="sinfo" role="status"></p><button class="main" id="nimm" hidden>Jetzt übernehmen</button></details>');
+ const $=i=>document.getElementById(i),info=$('sinfo'),datei=$('datei'),nimm=$('nimm');let neu=null;
+ $('sichern').onclick=async()=>{
+  if(!dl){info.textContent='Speichern ist in dieser Ansicht nicht möglich.';return}
+  try{
+   await dl.save({filename:'Fahrstunden-Sicherung-'+heute()+'.json',data:JSON.stringify({app:'fahrstunden-driver',daten:data,einstellungen:opt})});
+   info.textContent='Sicherung erstellt: '+Object.keys(data).length+' Fahrschüler.';
+  }catch(e){info.textContent='Die Datei wurde nicht gespeichert.'}
+ };
+ $('holen').onclick=()=>datei.click();
+ datei.onchange=async()=>{
+  neu=null;nimm.hidden=true;const f=datei.files[0];if(!f)return;
+  try{
+   const j=JSON.parse(await f.text());
+   if(j.app!=='fahrstunden-driver'||!j.daten||!Object.values(j.daten).every(h=>Array.isArray(h)&&h.every(l=>Array.isArray(l)&&Array.isArray(l[0]))))throw 0;
+   if(laufend()){info.textContent='Bitte zuerst die laufende Fahrstunde beenden.';return}
+   neu=j;nimm.hidden=false;
+   info.textContent=Object.keys(j.daten).length+' Fahrschüler gefunden. Deine Einstellungen werden durch die aus der Datei ersetzt, vorhandene Fahrstunden bleiben.';
+  }catch(e){info.textContent='Das ist keine gültige Sicherungsdatei.'}
+  datei.value='';
+ };
+ nimm.onclick=()=>{
+  for(const [n,h] of Object.entries(neu.daten)){
+   const alt=data[n]||[],da=new Set(alt.map(l=>JSON.stringify(l)));
+   data[n]=[...alt,...h.filter(l=>!da.has(JSON.stringify(l)))].sort((a,b)=>String(a[0][2]).localeCompare(String(b[0][2])));
+  }
+  try{localStorage.setItem('fahr_set',JSON.stringify(neu.einstellungen||opt))}catch(e){}
+  if(!save()){info.textContent='Speichern fehlgeschlagen.';return}
+  location.reload();
+ };
+}
 function einstellungen(){
  verlauf('einstellungen');
  app.innerHTML='<h1>Einstellungen</h1><h2>Anzeige</h2><div class="box"><b>Modus</b><div class="row">'+[['hell','Hell'],['dunkel','Dunkel'],['auto','Automatisch']].map(([v,t])=>'<button class="sec wahl" data-m="'+v+'" aria-pressed="'+(opt.modus==v&&!opt.bg)+'">'+t+'</button>').join('')+'</div></div><div class="box"><b>Farben</b><label for="bg">Akzentfarbe</label><input type="color" id="bg" value="'+(opt.akzent||'#1457a8')+'">'+['0–49 %','50–69 %','70–89 %','90–100 %'].map((t,i)=>'<label for="f'+i+'">Balken '+t+'</label><input type="color" id="f'+i+'" data-f="'+i+'" value="'+opt.farben[i]+'"><div class="bar"><i id="p'+i+'" style="width:100%;background:'+balken([0,50,70,90][i])+'"></i></div>').join('')+'<button class="main sec" id="std">Standardfarben wiederherstellen</button></div><h2>Bewertung</h2><div class="box"><b>Gesamtbewertung: letzte Fahrstunden (à 45 Min.)</b><div class="row" style="grid-template-columns:repeat(4,1fr)">'+[4,6,8,10].map(z=>'<button class="sec wahl" data-z="'+z+'" aria-pressed="'+(opt.anzahl==z)+'">'+z+'</button>').join('')+'</div></div>'+rechenHtml()+'<div class="box"><b>Aus der Prüfungsreife ausschließen</b>'+Object.entries(GRUPPEN).map(([k,g])=>'<button class="main sec wahl" data-g="'+k+'" aria-pressed="'+opt.aus.includes(k)+'">'+(opt.aus.includes(k)?'✓ ':'')+g[0]+'</button>').join('')+'</div>'+kompHtml()+orteHtml()+'<h2>Hilfe/Info</h2><details class="box" id="hilfe"><summary><b>So wird bewertet</b></summary><div id="htext"></div></details><button class="main" id="ok">Fertig</button>';
- kompKlick();orteKlick();hilfeKlick();ueberKlick();
+ kompKlick();orteKlick();hilfeKlick();ueberKlick();datenKlick();
  app.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{opt.modus=x.dataset.m;opt.bg='';merken();einstellungen()});
  document.getElementById('bg').oninput=e=>{opt.akzent=e.target.value;merken()};
  app.querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{const i=+x.dataset.f;opt.farben[i]=x.value;merken();document.getElementById('p'+i).style.background=balken([0,50,70,90][i])});
