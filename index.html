@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fahrstunden-Driver GPS-Test</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<meta name="claude:search" content="Eine App für Fahrlehrer: Verkehrssituationen während der Fahrstunde per Kachel bewerten. Danach zeigt sie eine Auswertung der Stunde und eine Schätzung zur Prüfungsreife. Große Tasten für Tablet und Smartphone.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f4;--card:#fff;--ink:#17202b;--mute:#5b6776;--blue:#1457a8;--on:#fff;--ok:#17794a;--mid:#f2b705;--bad:#c62828;--line:#d3dae2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12171e;--card:#1d252f;--ink:#eef2f6;--mute:#a3afbd;--line:#34404e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12171e;--card:#1d252f;--ink:#eef2f6;--mute:#a3afbd;--line:#34404e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif}
+main{width:100%;padding:16px}
+body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+h1{font-size:1.6rem;margin:4px 0 12px}h2{font-size:1.15rem;margin:20px 0 8px}
+input,button{font:inherit}
+label{display:block;margin-top:10px}
+input,select{font:inherit;min-height:52px}
+input,select{width:100%;padding:14px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{border:0;border-radius:8px;cursor:pointer;min-height:48px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.main{width:100%;background:var(--blue);color:var(--on);margin-top:12px;font-size:1.15rem}
+.sec{background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tile{background:var(--card);border-radius:10px;border-top:6px solid var(--blue);padding:8px}
+.tile b{display:block;hyphens:auto;overflow-wrap:anywhere;min-height:2.8em}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.row button{color:#fff;font-size:1.3rem;min-height:56px}
+.g{background:var(--ok)}.row .m{background:var(--mid);color:#17202b}.f{background:var(--bad)}
+small{color:var(--mute)}
+summary{cursor:pointer;min-height:32px}
+input[type=color]{padding:4px;cursor:pointer}
+.wahl[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.row .wahl{color:var(--ink);font-size:1rem}.row .wahl[aria-pressed="true"]{color:#fff}
+#vs{max-height:260px;overflow:auto}
+#vs button{display:block;width:100%;text-align:left;margin-top:4px}
+#mini{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 4px) 8px 4px;pointer-events:none}
+#mini[hidden]{display:none}
+#mini button{pointer-events:auto;min-width:44px;min-height:44px;padding:0 10px;font-size:1.2rem;box-shadow:0 2px 6px #0006;background:var(--blue);color:#fff;border:2px solid #ffffff99}
+#mini button:last-child{background:var(--bad)}
+#mini span{flex:1;text-align:center;font-size:.8rem;background:var(--bg);border-radius:6px}#mini span:empty{background:none}
+.komp{display:flex;gap:6px;margin-top:8px}.komp input{flex:1;min-width:0}.komp button{flex:none;min-width:52px;padding:0 8px}
+.top.stick{display:grid;grid-template-columns:fit-content(42%) minmax(0,1fr) auto;gap:6px;align-items:start}
+.stick .sec{font-size:.9rem;padding-left:8px;padding-right:8px}.stick h1{overflow-wrap:anywhere}
+.stick #last{grid-column:1/3}.stick #stift{grid-column:3;justify-self:end}
+.ogriff{touch-action:none;user-select:none;cursor:grab;display:flex;align-items:center;padding:0 10px;font-size:1.3rem}
+.kopf input{font-weight:700;border-color:var(--blue);color:#d97706}.kopf~.ozeile:not(.kopf){margin-left:18px}
+.info{width:30px;height:30px;min-height:30px;border-radius:50%;padding:0;margin-left:6px;background:var(--card);color:var(--ink);border:2px solid var(--blue);font:700 1rem/1 serif;vertical-align:middle}
+.mehr summary{font-weight:600;padding:8px 0}.mehr .auf,.mehr[open] .zu{display:none}.mehr[open] .auf{display:inline}
+.griff{display:none}
+.edit .griff{display:block;touch-action:none;user-select:none;cursor:grab;text-align:center;padding:14px;margin-bottom:6px;border:2px dashed var(--line);border-radius:8px}
+.edit .row,.edit small{display:none}
+.zieht{opacity:.6;outline:3px solid var(--mid)}
+.big{font-size:3.6rem;font-weight:700;line-height:1}
+.box{background:var(--card);border-radius:10px;padding:14px;margin-bottom:10px}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stick{padding:6px 0}
+.stick h1,.stick p{margin:0}
+.stick{align-items:flex-start;flex-wrap:wrap;padding-bottom:14px;margin-bottom:8px}.stick p{flex:1 1 calc(100% - 120px);min-width:0;font-size:.85rem;color:var(--mute)}.stick p{margin-top:20px;padding-top:7px}.btns{display:flex;flex-direction:column;gap:6px;flex:none}
+.stick button{flex:none;border-color:var(--blue)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+</style>
+</head>
+<body>
+<div style="padding:8px 16px 0;display:flex"><button class="sec" id="zur" hidden>← Zurück</button><span id="rechts" style="margin-left:auto" hidden><button class="sec" id="haus" aria-label="Startseite" style="font-size:1.4rem;width:56px;height:56px;padding:0;vertical-align:top;line-height:1">🏠</button><button class="sec" id="drucker" aria-label="Drucken" style="font-size:1.4rem;width:56px;height:56px;padding:0;margin-left:8px;vertical-align:top;line-height:1">🖨️</button><button class="sec" id="neu" aria-label="Neue Fahrstunde" style="font-size:1.8rem;width:56px;height:56px;padding:0;margin-left:8px;vertical-align:top;line-height:1">+</button></span></div>
+<p id="meldung" aria-live="polite" style="margin:0;padding:4px 16px 0;text-align:right"></p>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const S=['Rechts vor links','Stoppschild','Ampel','Regelerkennung/Regelanwendung','Kreisverkehr','Linksabbiegen','Rechtsabbiegen','Fahrstreifenwechsel','Fußgängerüberweg','Abstand halten','Geschwindigkeit','Landstraße & Überholen','Autobahn Einfädeln','Einparken','Gefahrbremsung','Verkehrsberuhigter Bereich','Sicherheitsabstand rechts','Sicherheitsabstand vorne','Fahrrad: Überholen & Abstand','GFA alle erledigt','Spiegelbeobachtung','Schulterblick','Parken rückwärts längs','Parken rückwärts quer','Parken vorwärts (3 Züge)','Umkehren/Wenden','Autobahn Ausfädeln','Autobahn & Überholen','Rechtsfahrgebot AGO/AB','Fahrzeugposition an Einmündung','Einbahnstraßen','Verbot Einbahnstraße','Durchfahrverbot – Anlieger','Bahnübergänge/Andreaskreuz'];
+const KRIT=[0,1,2,7,8,21];
+// Nummern bleiben fest, damit gespeicherte Stunden stimmen (9 und 13 sind gelöscht)
+const ORD=[0,15,1,2,3,33,4,29,5,6,30,31,32,8,10,17,16,18,7,20,21,11,28,12,26,27,14,19,22,23,24,25];
+const app=document.getElementById('app');
+let data={},name='',log=[],datum='',art='ÜF',dauer=1;
+const heute=()=>new Date().toLocaleDateString('sv-SE');
+try{data=JSON.parse(localStorage.getItem('fahr'))||{}}catch(e){}
+function save(){try{localStorage.setItem('fahr',JSON.stringify(data));return true}catch(e){return false}}
+let offen=false;
+function keep(){offen?gpsStart():gpsStop();try{if(offen)localStorage.setItem('fahr_lauf',JSON.stringify({name,log,datum,art,dauer}));else localStorage.removeItem('fahr_lauf');return true}catch(e){return false}}
+function laufend(){try{const l=JSON.parse(localStorage.getItem('fahr_lauf'));if(l)l.meta=l.log[0]||[0,0,l.datum,l.art,l.dauer];return l}catch(e){return null}}
+try{navigator.storage.persist()}catch(e){}
+const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const col=p=>p>=80?'var(--ok)':p>=60?'var(--mid)':'var(--bad)';
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+(y==.5?opt.hilfe/100:y==0?opt.fehler/100:y),0)/a.length*100):0;
+const voll=()=>Math.min(opt.voll,opt.letzte);
+
+function werte(h){
+ const all=h.flat();
+ const sk=S.map((s,i)=>{const v=all.filter(x=>x[0]==i).map(x=>x[1]).slice(-opt.letzte);return{s,i,n:v.length,p:v.length?avg(v):0}});
+ const reife=Math.round(aktiv().reduce((a,i)=>a+sk[i].p*Math.min(sk[i].n,voll())/voll(),0)/(aktiv().length||1));
+ return{sk,reife,offen:opt.krit.filter(i=>aktiv().includes(i)&&(sk[i].n<voll()||sk[i].p<opt.grenze))};
+}
+const GRUPPEN={gfa:['Grundfahraufgaben',[14,19,22,23,24,25]],ab:['Autobahn',[12,26,27,28]],land:['Landstraße',[11,28]]};
+const aktiv=()=>ORD.filter(i=>!opt.aus.some(k=>GRUPPEN[k][1].includes(i)));
+const RECHEN={krit:[0,1,2,7,8,21],anzahl:10,hilfe:25,fehler:5,letzte:5,voll:3,grenze:80};
+const STD={...RECHEN,aus:[],modus:'auto',bg:'',farben:['#c62828','#f2b705','#3f9450','#12622f']};
+let opt={...STD,farben:[...STD.farben]};
+try{Object.assign(opt,JSON.parse(localStorage.getItem('fahr_set'))||{})}catch(e){}
+if(opt.farben[2]=='#6fcf72')opt.farben[2]='#3f9450';
+if(![0,5,10,20].includes(opt.fehler))opt.fehler=5;
+if(!opt.v2){if(opt.hilfe==50||![0,5,10,20,25].includes(opt.hilfe))opt.hilfe=25;opt.v2=1}
+const balken=p=>opt.farben[p>=90?3:p>=70?2:p>=50?1:0];
+const root=document.documentElement,hostTheme=root.getAttribute('data-theme');
+function anzeigen(){
+ const t=opt.modus=='hell'?'light':opt.modus=='dunkel'?'dark':hostTheme;
+ t?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');
+ ['bg','card','ink','mute','line','blue','on'].forEach(v=>root.style.removeProperty('--'+v));
+ opt.bg='';
+ if(opt.akzent){const n=parseInt(opt.akzent.slice(1),16),hell=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>160;
+  root.style.setProperty('--blue',opt.akzent);root.style.setProperty('--on',hell?'#000':'#fff')}
+ if(!opt.bg)return;
+ const [r,g,b]=[1,3,5].map(i=>{const x=parseInt(opt.bg.slice(i,i+2),16)/255;return x<=.04?x/12.9:((x+.055)/1.055)**2.4});
+ const dunkel=.2126*r+.7152*g+.0722*b<.18,ink=dunkel?'#ffffff':'#000000',mix=p=>'color-mix(in srgb,'+opt.bg+','+(dunkel?'#fff ':'#000 ')+p+'%)';
+ const v={bg:opt.bg,card:dunkel?mix(10):'#ffffff',ink,mute:dunkel?'#d5dbe3':'#2f3947',line:mix(20)};
+ for(const k in v)root.style.setProperty('--'+k,v[k]);
+}
+function merken(){try{localStorage.setItem('fahr_set',JSON.stringify(opt))}catch(e){}anzeigen()}
+function einstellungen(){
+ verlauf('einstellungen');
+ app.innerHTML='<h1>Einstellungen</h1><h2>Anzeige</h2><div class="box"><b>Modus</b><div class="row">'+[['hell','Hell'],['dunkel','Dunkel'],['auto','Automatisch']].map(([v,t])=>'<button class="sec wahl" data-m="'+v+'" aria-pressed="'+(opt.modus==v&&!opt.bg)+'">'+t+'</button>').join('')+'</div></div><div class="box"><b>Farben</b><label for="bg">Akzentfarbe</label><input type="color" id="bg" value="'+(opt.akzent||'#1457a8')+'">'+['0–49 %','50–69 %','70–89 %','90–100 %'].map((t,i)=>'<label for="f'+i+'">Balken '+t+'</label><input type="color" id="f'+i+'" data-f="'+i+'" value="'+opt.farben[i]+'"><div class="bar"><i id="p'+i+'" style="width:100%;background:'+balken([0,50,70,90][i])+'"></i></div>').join('')+'<button class="main sec" id="std">Standardfarben wiederherstellen</button></div><h2>Bewertung</h2><div class="box"><b>Gesamtbewertung: letzte Fahrstunden (à 45 Min.)</b><div class="row" style="grid-template-columns:repeat(4,1fr)">'+[4,6,8,10].map(z=>'<button class="sec wahl" data-z="'+z+'" aria-pressed="'+(opt.anzahl==z)+'">'+z+'</button>').join('')+'</div></div>'+rechenHtml()+'<div class="box"><b>Aus der Prüfungsreife ausschließen</b>'+Object.entries(GRUPPEN).map(([k,g])=>'<button class="main sec wahl" data-g="'+k+'" aria-pressed="'+opt.aus.includes(k)+'">'+(opt.aus.includes(k)?'✓ ':'')+g[0]+'</button>').join('')+'</div>'+kompHtml()+orteHtml()+'<h2>Hilfe/Info</h2><details class="box" id="hilfe"><summary><b>So wird bewertet</b></summary><div id="htext"></div></details><button class="main" id="ok">Fertig</button>';
+ kompKlick();orteKlick();hilfeKlick();
+ app.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{opt.modus=x.dataset.m;opt.bg='';merken();einstellungen()});
+ document.getElementById('bg').oninput=e=>{opt.akzent=e.target.value;merken()};
+ app.querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{const i=+x.dataset.f;opt.farben[i]=x.value;merken();document.getElementById('p'+i).style.background=balken([0,50,70,90][i])});
+ app.querySelectorAll('[data-z]').forEach(x=>x.onclick=()=>{opt.anzahl=+x.dataset.z;merken();app.querySelectorAll('[data-z]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
+ rechenKlick();
+ app.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{const k=x.dataset.g,an=!opt.aus.includes(k);opt.aus=an?[...opt.aus,k]:opt.aus.filter(y=>y!=k);merken();x.setAttribute('aria-pressed',an);x.textContent=(an?'✓ ':'')+GRUPPEN[k][0]});
+ document.getElementById('std').onclick=()=>{opt.akzent='';opt.farben=[...STD.farben];merken();einstellungen()};
+ document.getElementById('ok').onclick=()=>{zurZiel?zurZiel():home();scrollTo(0,0)};
+}
+let zurueck=false,zurZiel=null;
+function neueStunde(){const n=name;log=[];home(n);document.getElementById('zur').hidden=false;zurZiel=()=>{name=n;result()};scrollTo(0,0)}
+function verlauf(s){
+ document.getElementById('zur').hidden=s=='home'||s=='stunde';
+ document.getElementById('rechts').hidden=s!='uebersicht';
+ if(s!='einstellungen')zurZiel=null;
+ document.getElementById('meldung').textContent='';
+ if(zurueck)return;
+ try{const c=history.state;
+  if(c&&c.s==s&&(s=='home'||s=='einstellungen'||c.name==name))return;
+  history[c&&c.s=='stunde'?'replaceState':'pushState']({s,name},'')}catch(e){}
+}
+addEventListener('popstate',e=>{
+ const st=e.state||{s:'home'},l=laufend();name=st.name||'';zurueck=true;
+ if(st.s=='einstellungen')einstellungen();
+ else if(st.s=='uebersicht'&&data[name])result();
+ else if(st.s=='stunde'&&l&&l.name==name){log=l.log;[,,datum,art,dauer=1]=l.meta;lesson()}
+ else home();
+ zurueck=false;scrollTo(0,0);
+});
+let dl=null;
+dl={save:async({filename,data})=>laden(filename,data)};
+async function drucken(h,w){
+ const info=document.getElementById('pdfinfo');
+ try{
+  const doc=new jspdf.jsPDF();let y=18;
+  const platz=n=>{if(y+n>282){doc.addPage();y=18}};
+  const zeile=(t,g=11,fett=false)=>{doc.setFontSize(g);doc.setFont('helvetica',fett?'bold':'normal');doc.splitTextToSize(t,180).forEach(z=>{platz(g*.5);doc.text(z,15,y);y+=g*.5})};
+  const titel=t=>{y+=4;platz(20);zeile(t,14,true);y+=1};
+  const einh=l=>l.reduce((s,x)=>s+(x[0][4]||1),0);
+  zeile('Ausbildungsstand: '+name,18,true);zeile('Erstellt am '+new Date().toLocaleDateString('de-DE'));
+  titel('Bewertung');zeile('Gesamtbewertung: '+w.gesamt+' %');zeile('Prüfungsreife: '+w.reife+' % - '+w.text);
+  if(w.offen.length)zeile('Sicherheitskritisch offen: '+w.offen.map(i=>S[i]).join(', '));
+  if(opt.aus.length)zeile('Nicht einberechnet: '+opt.aus.map(k=>GRUPPEN[k][0]).join(', '));
+  zeile('Grobe Schätzung, sie ersetzt nicht das Urteil des Fahrlehrers.',9);
+  titel('Fahrstunden (à 45 Minuten)');
+  [['SF/ÜL','Überland',5],['SF/AB','Autobahn',4],['SF/NF','Nachtfahrt',3]].forEach(([c,t,n])=>zeile(t+': '+einh(h.filter(l=>l[0][3]==c))+' von '+n));
+  zeile('Übungsfahrten: '+einh(h.filter(l=>l[0][3]=='ÜF')));zeile('Alle Fahrstunden: '+einh(h));
+  if(opt.pdfOrte!==false&&orte().length){titel('Prüfungsorte');const da=new Set(h.flatMap(l=>l[0][5]||[]));liste().forEach(o=>{if(o.g){platz(14);zeile(o.name,12,true);y+=1;return}doc.setFontSize(11);doc.setFont('helvetica','normal');const t=doc.splitTextToSize(o.name,170);platz(t.length*5.5+1);
+   const ok=da.has(o.id);doc.setDrawColor(ok?'#17794a':'#c62828');doc.setLineWidth(.9);
+   if(ok){doc.line(15,y-1.5,16.5,y);doc.line(16.5,y,19.5,y-3.5)}else{doc.line(15.5,y-3.2,18.8,y);doc.line(18.8,y-3.2,15.5,y)}
+   t.forEach(z=>{doc.text(z,23,y);y+=5.5});y+=.5})}
+  titel('Kompetenzen');
+  ORD.forEach(i=>{const k=w.sk[i];platz(7);doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(S[i]+(aktiv().includes(i)?'':' (zählt nicht)'),15,y);
+   doc.setFillColor('#dddddd');doc.rect(115,y-3,55,3.5,'F');
+   if(k.p){doc.setFillColor(balken(k.p));doc.rect(115,y-3,.55*k.p,3.5,'F')}
+   doc.text(k.n?k.p+' %':'nicht geübt',174,y);y+=6});
+  titel('Archiv');
+  h.forEach((l,n)=>{const e=v=>[...new Set(l.filter(x=>x[1]==v).map(x=>S[x[0]]))].join(', ');
+   y+=2;platz(16);zeile('Stunde '+(n+1)+', '+(l[0][2]?new Date(l[0][2]).toLocaleDateString('de-DE'):'ohne Datum')+(l[0][3]?', '+l[0][3]:'')+': '+avg(l.map(x=>x[1]))+' %',11,true);
+   zeile('Fehler: '+(e(0)||'keine'),10);if(e(.5))zeile('Mit Hilfe: '+e(.5),10);if(e(1))zeile('Gut gemacht: '+e(1),10)});
+  await dl.save({filename:'Ausbildungsstand-'+name.replace(/[^\wäöüÄÖÜß-]+/g,'_')+'.pdf',data:doc.output('blob')});
+  info.textContent='PDF gespeichert. Öffnen und über „Teilen“ oder das Menü drucken.';
+ }catch(e){info.textContent='PDF wurde nicht gespeichert. Bitte erneut versuchen.'}
+}
+function sortiere(){const o=(opt.ord||[]).filter(i=>ORD.includes(i));if(o.length)ORD.splice(0,ORD.length,...o,...ORD.filter(i=>!o.includes(i)))}
+let kompAuf=false;
+const weg=()=>opt.komp?opt.komp.weg:[];
+const sauber=t=>t.replace(/[<>"]/g,'').trim().slice(0,60);
+function anwenden(){if(!opt.komp)return;S.splice(0,S.length,...opt.komp.s);
+ const neu=S.map((s,i)=>i).filter(i=>i>=34&&!ORD.includes(i));ORD.splice(0,ORD.length,...[...ORD,...neu].filter(i=>!weg().includes(i)))}
+function kompMerken(w){opt.komp={s:[...S],weg:w};merken()}
+function kompHtml(){return '<h2>Kompetenzen</h2><details class="box" id="komp"'+(kompAuf?' open':'')+'><summary><b>Anlegen, ändern, löschen</b></summary>'+ORD.map(i=>'<div class="komp"><input value="'+S[i]+'" data-n="'+i+'" aria-label="Name der Kompetenz"><button class="sec" data-x="'+i+'" aria-label="Löschen">🗑</button></div>').join('')+'<div class="komp"><input id="kneu" placeholder="Neue Kompetenz"><button class="sec" id="kplus" aria-label="Hinzufügen">+</button></div>'+'</details>'}
+function kompKlick(){
+ const k=document.getElementById('komp');k.ontoggle=()=>kompAuf=k.open;
+ const neu=()=>{const y=scrollY;kompAuf=true;einstellungen();scrollTo(0,y)};
+ k.querySelectorAll('[data-n]').forEach(x=>x.onchange=()=>{const t=sauber(x.value);if(t){S[x.dataset.n]=t;kompMerken(weg())}x.value=S[x.dataset.n]});
+ k.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{if(!x.dataset.ja){x.dataset.ja=1;x.textContent='Löschen?';setTimeout(()=>{delete x.dataset.ja;x.textContent='🗑'},4000);return}
+  const i=+x.dataset.x;ORD.splice(ORD.indexOf(i),1);kompMerken([...weg(),i]);neu()});
+ document.getElementById('kplus').onclick=()=>{const t=sauber(document.getElementById('kneu').value);if(!t)return;ORD.push(S.push(t)-1);kompMerken(weg());neu()};
+}
+let orteAuf=false;
+const liste=()=>opt.orte||[];
+const orte=()=>liste().filter(o=>!o.g);
+function beenden(ids){
+ if(ids.length)log[0][5]=ids;
+ const sp=gpsLies();if(sp.on&&sp.p.length>1)log[0][6]=sp.p;
+ (data[name]=data[name]||[]).push(log);
+ if(!save()){delete log[0][6];if(!save()){data[name].pop();return false}alert('Speicher voll: Die Stunde wurde ohne GPS-Strecke gespeichert.')}
+ log=[];offen=false;keep();result();scrollTo(0,0);return true}
+function orteSeite(wahl,ziel){
+ verlauf('orte');zurZiel=ziel||(()=>lesson());
+ const da=new Set((data[name]||[]).flatMap(l=>l[0][5]||[])),neu=new Set();
+ const haken='<b style="color:var(--ok);font-size:1.4rem">✓</b>';
+ app.innerHTML='<div class="top" style="align-items:flex-start"><h1>'+(wahl?'Angefahrene Prüfungsorte abhaken':'Prüfungsorte')+'</h1><b id="proz" style="font-size:1.8rem;white-space:nowrap"></b></div><p>'+esc(name)+'</p>'+(orte().length?liste().filter((o,i,a)=>{if(!wahl)return true;if(!o.g)return !da.has(o.id);for(let j=i+1;j<a.length&&!a[j].g;j++)if(!da.has(a[j].id))return true;return false}).map(o=>o.g?'<h2>'+esc(o.name)+'</h2>':wahl?'<button class="main sec wahl" data-o="'+o.id+'" aria-pressed="false">☐ '+esc(o.name)+(da.has(o.id)?' (bereits abgefahren)':'')+'</button>':'<div class="box top"><span>'+esc(o.name)+'</span>'+(da.has(o.id)?(ziel&&!wahl?'<span style="white-space:nowrap">'+haken+' <button class="sec" data-weg="'+o.id+'" style="font-size:.85rem">Entfernen</button></span>':haken):'<small>offen</small>')+'</div>').join(''):'<p>Noch keine Prüfungsorte angelegt. Das geht in den Einstellungen unter „Prüfungsorte“.</p>')+(wahl?'<p id="ofehler" aria-live="polite"></p><button class="main" id="ofertig">Speichern und Fahrstunde beenden</button>':'');
+ const proz=()=>{const o=orte();if(o.length)document.getElementById('proz').textContent=Math.round(o.filter(x=>da.has(x.id)||neu.has(x.id)).length/o.length*100)+' %'};proz();
+ app.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{if(!b.dataset.ja){b.dataset.ja=1;b.textContent='Wirklich?';setTimeout(()=>{delete b.dataset.ja;b.textContent='Entfernen'},4000);return}
+  const id=+b.dataset.weg;data[name].forEach(l=>{if(l[0][5])l[0][5]=l[0][5].filter(x=>x!==id)});
+  if(!save()){b.textContent='Nicht gespeichert';return}const y=scrollY;orteSeite(false,ziel);scrollTo(0,y)});
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const id=+b.dataset.o,an=!neu.has(id);an?neu.add(id):neu.delete(id);b.setAttribute('aria-pressed',an);b.textContent=(an?'☑':'☐')+b.textContent.slice(1);proz()});
+ const f=document.getElementById('ofertig');if(f)f.onclick=()=>{if(!beenden([...neu]))document.getElementById('ofehler').textContent='Speichern nicht möglich. Die Stunde bleibt offen.'};
+ scrollTo(0,0)}
+function orteHtml(){return '<h2>Prüfungsorte</h2><details class="box" id="orte"'+(orteAuf?' open':'')+'><summary><b>Anlegen, ändern, löschen</b></summary>'+liste().map(o=>'<div class="komp ozeile'+(o.g?' kopf':'')+'" data-id="'+o.id+'"><span class="ogriff">☰</span><input value="'+esc(o.name)+'" data-on="'+o.id+'" aria-label="Name des Prüfungsorts"><button class="sec" data-ox="'+o.id+'" aria-label="Löschen">🗑</button></div>').join('')+'<div class="komp"><input id="oneu" placeholder="Neuer Prüfungsort"><button class="sec" id="oplus" aria-label="Hinzufügen">+</button></div><div class="komp"><input id="gneu" placeholder="Neue Gruppe"><button class="sec" id="gplus" aria-label="Gruppe hinzufügen">+</button></div><small>Zum Gruppieren einen Ort am Griff ☰ unter den Gruppennamen ziehen.</small></details><button class="main sec wahl" id="opdf" aria-pressed="'+(opt.pdfOrte!==false)+'" style="margin:0 0 10px">'+(opt.pdfOrte!==false?'☑':'☐')+' Prüfungsorte im PDF auflisten</button>'}
+function orteKlick(){
+ const p=document.getElementById('opdf');p.onclick=()=>{const an=opt.pdfOrte===false;opt.pdfOrte=an;merken();p.setAttribute('aria-pressed',an);p.textContent=(an?'☑':'☐')+' Prüfungsorte im PDF auflisten'};
+ const k=document.getElementById('orte');k.ontoggle=()=>orteAuf=k.open;
+ k.querySelector('summary').after(document.getElementById('oneu').parentNode,document.getElementById('gneu').parentNode);
+ k.onpointerdown=e=>{const griff=e.target.closest('.ogriff');if(!griff)return;e.preventDefault();const t=griff.parentNode;t.classList.add('zieht');
+  const move=ev=>{if(ev.clientY>innerHeight-80)scrollBy(0,12);else if(ev.clientY<80)scrollBy(0,-12);
+   const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.ozeile');
+   if(z&&z!==t)k.insertBefore(t,t.compareDocumentPosition(z)&4?z.nextSibling:z)};
+  const ende=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',ende);removeEventListener('pointercancel',ende);t.classList.remove('zieht');opt.orte=[...k.querySelectorAll('.ozeile')].map(r=>liste().find(o=>o.id==r.dataset.id));merken()};
+  addEventListener('pointermove',move);addEventListener('pointerup',ende);addEventListener('pointercancel',ende)};
+ document.getElementById('gplus').onclick=()=>{const t=sauber(document.getElementById('gneu').value);if(!t)return;opt.orte=[...liste(),{id:Date.now(),name:t,g:true}];merken();orteAuf=true;const y=scrollY;einstellungen();scrollTo(0,y)};
+ const neu=()=>{const y=scrollY;orteAuf=true;einstellungen();scrollTo(0,y)};
+ k.querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{const o=liste().find(o=>o.id==x.dataset.on),t=sauber(x.value);if(t){o.name=t;merken()}x.value=o.name});
+ k.querySelectorAll('[data-ox]').forEach(x=>x.onclick=()=>{if(!x.dataset.ja){x.dataset.ja=1;x.textContent='Löschen?';setTimeout(()=>{delete x.dataset.ja;x.textContent='🗑'},4000);return}
+  opt.orte=liste().filter(o=>o.id!=x.dataset.ox);merken();neu()});
+ document.getElementById('oplus').onclick=()=>{const t=sauber(document.getElementById('oneu').value);if(!t)return;const l=[...liste()],i=l.findIndex(o=>o.g);l.splice(i<0?l.length:i,0,{id:Date.now(),name:t});opt.orte=l;merken();neu()};
+}
+function rechenHtml(){const feld=(k,t,w,e)=>'<label for="r_'+k+'">'+t+'</label><select id="r_'+k+'" data-r="'+k+'">'+w.map(v=>'<option value="'+v+'"'+(opt[k]==v?' selected':'')+'>'+v+e+'</option>').join('')+'</select>';
+ return '<div class="box"><b>Berechnung anpassen</b>'+feld('hilfe','„~ mit Hilfe“ zählt (Gesamtbewertung und Prüfungsreife)',[0,5,10,20,25,50],' %')+feld('fehler','„✗ Fehler“ zählt (Gesamtbewertung und Prüfungsreife)',[0,5,10,20],' %')+feld('letzte','Prüfungsreife: letzte Bewertungen je Kompetenz',[3,5,8,10],'')+feld('voll','Prüfungsreife: voll gezählt ab so vielen Bewertungen',[1,2,3,4,5],'')+feld('grenze','Prüfungsreif ab',[70,75,80,85,90,95],' %')+'<details style="margin-top:14px"><summary><b>Sicherheitskritische Themen</b></summary>'+ORD.map(i=>'<button class="main sec wahl" data-kr="'+i+'" aria-pressed="'+opt.krit.includes(i)+'">'+(opt.krit.includes(i)?'☑ ':'☐ ')+S[i]+'</button>').join('')+'</details><button class="main sec" id="rstd">Auf Standardwerte zurücksetzen</button></div>'}
+function rechenKlick(){
+ app.querySelectorAll('[data-r]').forEach(x=>x.onchange=()=>{opt[x.dataset.r]=+x.value;merken()});
+ app.querySelectorAll('[data-kr]').forEach(b=>b.onclick=()=>{const i=+b.dataset.kr,an=!opt.krit.includes(i);opt.krit=an?[...opt.krit,i]:opt.krit.filter(y=>y!=i);merken();b.setAttribute('aria-pressed',an);b.textContent=(an?'☑ ':'☐ ')+S[i]});
+ document.getElementById('rstd').onclick=()=>{Object.assign(opt,RECHEN,{aus:[]});merken();const y=scrollY;einstellungen();scrollTo(0,y)};
+}
+function hilfeKlick(){
+ const h=document.getElementById('hilfe');h.ontoggle=()=>{const v=voll(),k=aktiv().filter(i=>opt.krit.includes(i)).map(i=>S[i]);
+  const teil=v>1?'Bei weniger als '+v+' Bewertungen zählt er nur anteilig (bei 1 Bewertung zu 1/'+v+'), ab '+v+' voll.':'Schon 1 Bewertung zählt voll.';
+  document.getElementById('htext').innerHTML='<p>Die <b>Gesamtbewertung</b> zeigt, wie gut zuletzt gefahren wurde. Sie ist der Durchschnitt aller Bewertungen der letzten '+opt.anzahl+' Fahrstunden à 45 Minuten (✓ = 100 %, ~ = '+opt.hilfe+' %, ✗ = '+opt.fehler+' %).</p><p>Die <b>Prüfungsreife</b> zeigt zusätzlich, wie viel davon schon sicher sitzt:</p><ol><li>Für jede Kompetenz zählt der Schnitt ihrer letzten '+opt.letzte+' Bewertungen, egal aus welcher Stunde.</li><li>'+teil+'</li><li>Daraus wird der Durchschnitt über alle nicht ausgeschlossenen Kompetenzen, nicht geübte zählen mit 0 %.</li></ol><p><b>Beispiel</b> mit 10 Kompetenzen: 4 davon wurden je '+v+'-mal fehlerfrei gefahren, 6 noch nie. Die Gesamtbewertung ist dann 100 %, die Prüfungsreife nur 40 %.</p><p>„Voraussichtlich prüfungsreif“ erscheint erst, wenn die Prüfungsreife mindestens '+opt.grenze+' % beträgt, die Sonderfahrten vollständig sind'+(k.length?' und jedes sicherheitskritische Thema mindestens '+v+' Bewertungen und einen Schnitt von '+opt.grenze+' % hat. Das sind: '+k.join(', '):'')+'.</p><p><small>Die Werte entsprechen deinen aktuellen Einstellungen. Die Prognose ist eine grobe Schätzung und ersetzt nicht das Urteil des Fahrlehrers.</small></p>'};
+}
+function laden(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+let gpsId=null,gpsPos=null,gpsText='GPS: Standort wird gesucht …',sperre=null;
+function gpsLies(){try{return JSON.parse(localStorage.getItem('fahr_gps'))||{on:false,p:[]}}catch(e){return{on:false,p:[]}}}
+function gpsSchreib(g){try{localStorage.setItem('fahr_gps',JSON.stringify(g))}catch(e){gpsText='GPS: Speicher voll'}}
+function gpsNeu(on){gpsStop();gpsSchreib({on,p:[]})}
+const meter=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])*r/2),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371000};
+const km=p=>(p.reduce((s,x,i)=>i?s+meter(p[i-1],x):0,0)/1000).toFixed(1).replace('.',',');
+function gpsZeige(){let e=document.getElementById('gps');const kopf=app.querySelector('.stick');if(!kopf)return;
+ if(!e){e=document.createElement('p');e.id='gps';e.setAttribute('aria-live','polite');kopf.after(e)}
+ e.textContent=gpsLies().on?gpsText:'GPS ist für diese Stunde aus'}
+async function wach(){try{if(gpsId!==null&&document.visibilityState=='visible')sperre=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',wach);
+function gpsStart(){
+ if(gpsId!==null||!gpsLies().on)return;
+ if(!navigator.geolocation){gpsText='GPS: auf diesem Gerät nicht verfügbar';return}
+ gpsText='GPS: Standort wird gesucht …';
+ gpsId=navigator.geolocation.watchPosition(o=>{
+  const c=o.coords;if(c.accuracy>40){gpsText='GPS: Signal zu ungenau';gpsZeige();return}
+  gpsPos=[+c.latitude.toFixed(5),+c.longitude.toFixed(5)];
+  const g=gpsLies(),l=g.p[g.p.length-1];if(!l||meter(l,gpsPos)>=20){g.p.push(gpsPos);gpsSchreib(g)}
+  gpsText='● GPS zeichnet auf: '+km(g.p)+' km';gpsZeige();
+ },e=>{gpsText=e.code==1?'GPS: Standortzugriff nicht erlaubt':'GPS: kein Signal';gpsZeige()},{enableHighAccuracy:true,maximumAge:2000});
+ wach();
+}
+function gpsStop(){
+ if(gpsId!==null){navigator.geolocation.clearWatch(gpsId);gpsId=null}
+ gpsPos=null;if(sperre){sperre.release().catch(()=>{});sperre=null}
+ if(!offen)try{localStorage.removeItem('fahr_gps')}catch(e){}
+}
+function karte(k){
+ verlauf('karte');zurZiel=()=>{result();scrollTo(0,0)};
+ const l=data[name][k],p=l[0][6];
+ app.innerHTML='<h1>Strecke: '+esc(name)+'</h1><p>Stunde '+(k+1)+', '+km(p)+' km · rot = Fehler, gelb = mit Hilfe</p><div id="map" style="height:70vh;border-radius:10px"></div><button class="main" id="gpx">Als GPX-Datei speichern</button><button class="main sec" id="gweg" style="color:var(--bad)">Strecke löschen</button>';
+ document.getElementById('gpx').onclick=()=>laden('Strecke.gpx',new Blob(['<?xml version="1.0"?><gpx version="1.1" creator="Fahrstunden-Driver" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+p.map(x=>'<trkpt lat="'+x[0]+'" lon="'+x[1]+'"/>').join('')+'</trkseg></trk></gpx>'],{type:'application/gpx+xml'}));
+ const weg=document.getElementById('gweg');weg.onclick=()=>{if(!weg.dataset.ja){weg.dataset.ja=1;weg.textContent='Wirklich löschen?';setTimeout(()=>{delete weg.dataset.ja;weg.textContent='Strecke löschen'},4000);return}
+  delete l[0][6];l.forEach(x=>{if(x[7])x[7]=null});save();result()};
+ scrollTo(0,0);
+ if(!window.L){document.getElementById('map').textContent='Karte konnte nicht geladen werden. Bitte Internetverbindung prüfen.';return}
+ const m=L.map('map');
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap-Mitwirkende'}).addTo(m);
+ m.fitBounds(L.polyline(p,{weight:5}).addTo(m).getBounds(),{padding:[20,20]});
+ l.filter(x=>x[7]&&x[1]<1).forEach(x=>L.circleMarker(x[7],{radius:9,color:'#000',weight:1,fillOpacity:1,fillColor:x[1]?'#f2b705':'#c62828'}).addTo(m).bindPopup(esc(S[x[0]])));
+}
+function fortsetzen(l){name=l.name;log=l.log;[,,datum,art='ÜF',dauer=1]=l.meta;lesson();scrollTo(0,0)}
+function oben(l){app.insertAdjacentHTML('afterbegin','<button class="main" id="resume" style="margin:0 0 12px">▶ Laufende Fahrstunde fortsetzen</button>');document.getElementById('resume').onclick=()=>fortsetzen(l)}
+function home(vor){
+ verlauf('home');
+ const names=Object.keys(data).sort((a,b)=>a.localeCompare(b,'de'));
+ app.innerHTML='<div class="top"><h1>Neue Fahrstunde</h1><button class="sec" id="set" aria-label="Einstellungen" style="font-size:1.6rem;min-width:52px;padding:0">⚙</button></div><label for="n">Fahrschüler</label><input id="n" autocomplete="off"><div id="vs"></div><label for="d">Datum</label><input id="d" type="date"><label for="a">Art der Fahrstunde</label><select id="a"><option value="ÜF">Übungsfahrt (ÜF)</option><optgroup label="Sonderfahrt (SF)"><option value="SF/NF">SF: Nachtfahrt (NF)</option><option value="SF/AB">SF: Autobahn (AB)</option><option value="SF/ÜL">SF: Überland (ÜL)</option></optgroup></select><label for="u">Dauer</label><select id="u"><option value="1">1 × 45 Minuten</option><option value="2">2 × 45 Minuten</option><option value="3">3 × 45 Minuten</option><option value="4">4 × 45 Minuten</option></select><label style="display:flex;gap:10px;align-items:center;margin-top:16px"><input type="checkbox" id="gpsan" style="width:28px;min-height:28px;flex:none">Strecke per GPS aufzeichnen (Fahrschüler ist einverstanden)</label><button class="main" id="go">Fahrstunde starten</button>'+(names.length?'<h2>Fahrschüler</h2><div class="grid">'+names.map((n,i)=>{const w=werte(data[n]),f=balken(w.reife);return '<button class="sec" style="padding:10px 14px" data-i="'+i+'">'+esc(n)+' <small>('+data[n].reduce((s,l)=>s+(l[0][4]||1),0)+' Std.)</small><div class="bar" style="margin:8px 0 4px"><i style="width:'+w.reife+'%;background:'+f+'"></i></div><small>Prüfungsreife '+w.reife+' %'+(w.reife>=90&&w.offen.length?' · ⚠ kritische Themen offen':'')+'</small></button>'}).join('')+'</div>':'');
+ const d=document.getElementById('d'),a=document.getElementById('a'),u=document.getElementById('u');d.value=heute();
+ const n=document.getElementById('n'),l=laufend(),go=document.getElementById('go');
+ if(vor)n.value=vor;
+ const vs=document.getElementById('vs');
+ if(l)oben(l);
+ const zeige=()=>{const q=n.value.trim().toLowerCase();vs.innerHTML='';if(n.readOnly)return;
+  names.filter(x=>x!==n.value&&x.toLowerCase().includes(q)).forEach(x=>{const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=x;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{n.value=x;vs.innerHTML=''};vs.appendChild(b)})};
+ n.onfocus=n.onclick=n.oninput=zeige;
+ n.onblur=()=>setTimeout(()=>{if(!vs.contains(document.activeElement))vs.innerHTML=''},200);
+ document.getElementById('set').onclick=()=>{
+  const z=zurZiel,werteAlt=['n','d','a','u'].map(id=>document.getElementById(id).value);
+  einstellungen();
+  const retour=()=>{home(werteAlt[0]);
+   if(!laufend())['n','d','a','u'].forEach((id,i)=>document.getElementById(id).value=werteAlt[i]);
+   if(z){document.getElementById('zur').hidden=false;zurZiel=z}scrollTo(0,0)};
+  zurZiel=retour;scrollTo(0,0)};
+ if(l){go.insertAdjacentHTML('afterend','<p>Eine Fahrstunde ist noch nicht beendet.</p>');go.textContent='Fahrstunde von '+l.name+' fortsetzen';n.value=l.name;n.readOnly=true;d.value=typeof l.meta[2]=='string'?l.meta[2]:heute();a.value=l.meta[3]||'ÜF';u.value=l.meta[4]||1;d.disabled=a.disabled=u.disabled=true}
+ go.onclick=()=>{datum=d.value||heute();art=a.value;dauer=+u.value;if(l){name=l.name;log=l.log;lesson();return}name=n.value.trim();if(!name){n.placeholder='Bitte zuerst ein Kürzel eingeben';n.focus();return}log=[];gpsNeu(document.getElementById('gpsan').checked);lesson()};
+ app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{name=names[b.dataset.i];result()});
+}
+
+function lesson(){
+ verlauf('stunde');
+ offen=true;keep();
+ setTimeout(gpsZeige,0);
+ app.innerHTML='<div class="top stick"><div><button class="sec" id="zur2" style="display:block;margin-bottom:14px">← Zurück</button><small style="display:block">Fahrschüler</small><h1 id="zuname" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline;text-underline-offset:6px">'+esc(name)+' <span style="font-size:.6em;font-weight:600;color:var(--mute)">('+art+')</span></h1></div><button class="sec" id="orteb" style="justify-self:center;font-size:.78rem;padding:4px 4px;line-height:1.3">📍<br>Prüfungsorte</button><div class="btns"><button class="sec" id="undo" aria-label="Letzte Bewertung löschen">↶ Rückgängig</button><button class="sec" id="cancel">✕ Abbrechen</button></div><p id="last" aria-live="polite">✓ sicher, ~ mit Hilfe, ✗ Fehler</p><button class="sec" id="stift" aria-label="Kacheln verschieben" style="min-height:36px;font-size:.85rem;padding:0 12px;margin-top:20px">✏️</button></div><div class="grid">'+ORD.map(i=>[S[i],i]).map(([s,i])=>'<div class="tile" data-k="'+i+'"><div class="griff">☰ Ziehen</div><b>'+s+'</b><small id="c'+i+'">noch nicht geübt</small><div class="row">'+[['g','✓',1,'sicher'],['m','~',.5,'mit Hilfe'],['f','✗',0,'Fehler']].map(v=>'<button class="'+v[0]+'" data-s="'+i+'" data-v="'+v[2]+'" aria-label="'+s+': '+v[3]+'">'+v[1]+'</button>').join('')+'</div></div>').join('')+'</div><button class="main" id="end">Fahrstunde beenden und auswerten</button>';
+ const upd=(i)=>{const e=log.filter(x=>x[0]==i);document.getElementById('c'+i).textContent=e.length?e.map(x=>x[1]==1?'✓':x[1]?'~':'✗').join(' '):'noch nicht geübt'};
+ let weg;const say=t=>{document.getElementById('last').textContent=t;const m=document.querySelector('#mini span');if(m){m.textContent=t;clearTimeout(weg);weg=setTimeout(()=>m.textContent='',2500)}};
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s;log.push([i,+b.dataset.v,datum,art,dauer]);if(gpsPos)log[log.length-1][7]=gpsPos;upd(i);say(keep()?'Erfasst: '+b.getAttribute('aria-label'):'Achtung: Speichern nicht möglich');if(navigator.vibrate)navigator.vibrate(30)});
+ document.getElementById('undo').onclick=()=>{const x=log.pop();if(x){keep();upd(x[0]);say('Gelöscht: '+S[x[0]])}};
+ const c=document.getElementById('cancel');let sicher=0;
+ c.onclick=()=>{if(sicher){clearTimeout(sicher);log=[];offen=false;keep();home();scrollTo(0,0);return}c.textContent='Wirklich verwerfen?';c.style.color='var(--bad)';sicher=setTimeout(()=>{sicher=0;c.textContent='✕ Abbrechen';c.style.color=''},4000)};
+ const g=app.querySelector('.grid'),st=document.getElementById('stift');
+ st.onclick=()=>{const an=g.classList.toggle('edit');st.textContent=an?'✓ Fertig':'✏️';say(an?'Kacheln am Griff ☰ verschieben':'Reihenfolge gespeichert')};
+ g.onpointerdown=e=>{const griff=e.target.closest('.griff');if(!griff)return;e.preventDefault();const t=griff.parentNode;t.classList.add('zieht');
+  const move=ev=>{if(ev.clientY>innerHeight-80)scrollBy(0,14);else if(ev.clientY<90)scrollBy(0,-14);
+   const z=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.tile');
+   if(z&&z!==t&&z.parentNode===g){const k=[...g.children];g.insertBefore(t,k.indexOf(z)>k.indexOf(t)?z.nextSibling:z)}};
+  const ende=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',ende);removeEventListener('pointercancel',ende);t.classList.remove('zieht');opt.ord=[...g.children].map(x=>+x.dataset.k);merken();sortiere()};
+  addEventListener('pointermove',move);addEventListener('pointerup',ende);addEventListener('pointercancel',ende)};
+ document.getElementById('zur2').onclick=()=>document.getElementById('zur').click();
+ app.insertAdjacentHTML('beforeend','<div id="mini" hidden><button class="sec" aria-label="Zurück">←</button><span></span><button class="sec" aria-label="Letzte Bewertung löschen">↶</button><button class="sec" aria-label="Abbrechen">✕</button></div>');
+ const mini=document.getElementById('mini'),[mz,mu,mx]=mini.querySelectorAll('button');mini.hidden=scrollY<90;
+ mz.onclick=()=>document.getElementById('zur').click();
+ mu.onclick=()=>document.getElementById('undo').click();
+ mx.onclick=()=>{c.click();mx.textContent='Verwerfen?';setTimeout(()=>mx.textContent='✕',4000)};
+ document.getElementById('zuname').onclick=()=>result();
+ document.getElementById('orteb').onclick=()=>orteSeite(false);
+ ORD.forEach(i=>upd(i));
+ scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0));setTimeout(()=>scrollTo(0,0),300);
+ document.getElementById('end').onclick=()=>{if(!log.length){say('Noch nichts erfasst.');scrollTo(0,0);return}const da=new Set((data[name]||[]).flatMap(l=>l[0][5]||[]));if(orte().some(o=>!da.has(o.id))){orteSeite(true);return}if(!beenden([]))say('Speichern nicht möglich. Die Stunde bleibt offen.')};
+}
+
+function result(){
+ verlauf('uebersicht');
+ const h=data[name]||[],all=h.flat();
+ const archiv=h.map((l,k)=>{const d=l[0][2]?new Date(l[0][2]).toLocaleDateString('de-DE'):'ohne Datum';
+  const liste=(v,t)=>{const z={};l.filter(x=>x[1]==v).forEach(x=>z[x[0]]=(z[x[0]]||0)+1);const e=Object.keys(z).map(i=>S[i]+(z[i]>1?' ('+z[i]+'×)':''));return e.length?'<p><b>'+t+':</b> '+e.join(', ')+'</p>':''};
+  return '<details class="box"'+(k==h.length-1?' open':'')+'><summary>Stunde '+(k+1)+', '+d+(l[0][3]?', '+l[0][3]:'')+': <b>'+avg(l.map(x=>x[1]))+' %</b></summary>'+(liste(0,'Fehler')||'<p>Keine Fehler erfasst.</p>')+liste(.5,'Mit Hilfe')+liste(1,'👍 Gut gemacht')+(l[0][6]?'<button class="main" data-karte="'+k+'">🗺 Strecke auf Karte</button>':'')+'</details>'}).reverse().join('');
+ const {sk,reife,offen}=werte(h);
+ let einh=0;const neu=[];
+ for(const l of [...h].reverse().sort((a,b)=>new Date(b[0][2]||0)-new Date(a[0][2]||0))){if(einh>=opt.anzahl)break;neu.push(...l);einh+=l[0][4]||1}
+ const gesamt=avg(neu.map(x=>x[1]));
+ let fehlt=false;
+ const sonder=[['SF/ÜL','Überland (ÜL)',5],['SF/AB','Autobahn (AB)',4],['SF/NF','Nachtfahrt (NF)',3]].map(([c,t,soll])=>{const ist=h.filter(l=>l[0][3]==c).reduce((s,l)=>s+(l[0][4]||1),0);if(ist<soll)fehlt=true;
+  return t+': <b>'+ist+' von '+soll+'</b>'+(ist>=soll?' ✓':'')+'<div class="bar"><i style="width:'+Math.min(100,ist/soll*100)+'%;background:'+(ist>=soll?'var(--ok)':'var(--blue)')+'"></i></div>'}).join('');
+ let text=reife>=opt.grenze&&!offen.length?'Voraussichtlich prüfungsreif':reife>=opt.grenze-20?'Auf gutem Weg, noch nicht prüfungsreif':'Noch nicht prüfungsreif';
+ if(fehlt&&reife>=opt.grenze&&!offen.length)text='Fahrerisch auf gutem Stand, Sonderfahrten fehlen noch';
+ const krit=k=>opt.krit.includes(k.i);
+ const rang=k=>k.p<opt.grenze?(krit(k)?0:1):2;
+ const weak=aktiv().map(i=>sk[i]).filter(k=>k.n).sort((a,b)=>rang(a)-rang(b)||a.p-b.p).slice(0,5);
+ app.innerHTML='<h1>Übersicht: '+esc(name)+'</h1><div class="box">Gesamtbewertung <button type="button" class="info" aria-label="Erklärung zur Gesamtbewertung" aria-expanded="false" onclick="const t=document.getElementById(\'ginfo\');t.hidden=!t.hidden;this.setAttribute(\'aria-expanded\',!t.hidden)">i</button><p id="ginfo" hidden><small>Wie der Fahrschüler zuletzt so gefahren ist.</small></p><div class="big" style="color:'+col(gesamt)+'">'+gesamt+' %</div></div><div class="box"><p><b>Sonderfahrten</b> <button type="button" class="info" aria-label="Info zur Zählung" aria-expanded="false" onclick="const t=document.getElementById(\'sinfo\');t.hidden=!t.hidden;this.setAttribute(\'aria-expanded\',!t.hidden)">i</button></p><p id="sinfo" hidden><small>Gezählt in Einheiten à 45 Minuten.</small></p>'+sonder+'<p style="margin-bottom:22px"><b>Übungsfahrten (ÜF): '+h.filter(l=>l[0][3]=='ÜF').reduce((s,l)=>s+(l[0][4]||1),0)+'</b></p><p><b>Alle Fahrstunden inkl. Sonderfahrten: <span style="color:#3b82f6;font-size:1.3em">'+h.reduce((s,l)=>s+(l[0][4]||1),0)+'</span></b></p></div><div class="box"><b>Prognose Prüfungsreife</b> <button type="button" class="info" aria-label="Info zur Prognose" aria-expanded="false" onclick="const t=document.getElementById(\'pinfo\');t.hidden=!t.hidden;this.setAttribute(\'aria-expanded\',!t.hidden)">i</button><p id="pinfo" hidden><small>Grobe Schätzung aus den letzten '+opt.letzte+' Bewertungen je Thema. Sie ersetzt nicht das Urteil des Fahrlehrers.</small></p><div class="big" style="color:'+col(reife)+'">'+reife+' %</div><div style="display:inline-block;margin-top:12px;padding:6px 16px;border:2px solid '+col(reife)+';border-radius:24px;font-size:1.1rem">'+text+'</div>'+(offen.length?'<p>Sicherheitskritisch noch offen: '+offen.map(i=>S[i]).join(', ')+'</p>':'')+''+(opt.aus.length?'<p>Nicht einberechnet: '+opt.aus.map(k=>GRUPPEN[k][0]).join(', ')+'</p>':'')+'</div>'+(weak.length?'<div class="box"><b>Als Nächstes üben:</b><ol style="margin:8px 0 0;padding-left:24px">'+weak.map(k=>'<li>'+(krit(k)?'⚠ ':'')+k.s+' <small>'+(k.n?k.p+' %':'noch nicht geübt')+'</small></li>').join('')+'</ol></div>':'')+'<h2>Kompetenzen</h2><div class="box">'+ORD.map(i=>sk[i]).map((k,n)=>(n==5?'<details class="mehr"><summary><span class="zu">Alle '+ORD.length+' Kompetenzen anzeigen</span><span class="auf">Weniger anzeigen</span></summary>':'')+k.s+' <small>'+(k.n?k.p+' %':'nicht geübt')+(aktiv().includes(k.i)?'':' · zählt nicht')+'</small><div class="bar"><i style="width:'+k.p+'%;background:'+balken(k.p)+'"></i></div>').join('')+(ORD.length>5?'</details>':'')+'</div><h2>Archiv der Fahrstunden</h2>'+archiv+'<button class="main" id="pdf" hidden>🖨 Als PDF speichern und drucken</button><button class="main" id="porte">📍 Prüfungsorte</button><p id="pdfinfo" aria-live="polite"></p><button class="main" id="again">Nächste Stunde für '+esc(name)+'</button><button class="main sec" id="back">Zur Startseite</button><button class="main sec" id="del" style="color:var(--bad);margin-top:32px">Fahrschüler löschen</button>';
+ document.getElementById('again').onclick=neueStunde;
+ document.getElementById('back').onclick=()=>{home();scrollTo(0,0)};
+ const pb=document.getElementById('pdf');pb.hidden=!dl;
+ pb.onclick=()=>drucken(h,{sk,reife,gesamt,text,offen});
+ app.querySelectorAll('[data-karte]').forEach(b=>b.onclick=()=>karte(+b.dataset.karte));
+ const lf=laufend();
+ if(lf&&lf.name==name)oben(lf);
+ document.getElementById('porte').onclick=()=>orteSeite(false,()=>result());
+ const x=document.getElementById('del');let sicher=0;
+ x.onclick=()=>{if(!sicher){x.textContent='Wirklich '+name+' mit allen Stunden löschen?';sicher=setTimeout(()=>{sicher=0;x.textContent='Fahrschüler löschen'},4000);return}
+  clearTimeout(sicher);const alt=data[name];delete data[name];
+  if(!save()){data[name]=alt;sicher=0;x.textContent='Löschen nicht möglich';return}
+  if(laufend()?.name==name){log=[];offen=false;keep()}
+  home();scrollTo(0,0)};
+ scrollTo(0,0);
+}
+anzeigen();
+anwenden();
+sortiere();
+addEventListener('scroll',()=>{const m=document.getElementById('mini');if(m)m.hidden=scrollY<90},{passive:true});
+document.getElementById('zur').onclick=()=>{zurZiel?zurZiel():home();scrollTo(0,0)};
+document.getElementById('haus').onclick=()=>{home();scrollTo(0,0)};
+document.getElementById('neu').onclick=neueStunde;
+document.getElementById('drucker').onclick=async()=>{const m=document.getElementById('meldung');if(!dl){m.textContent='PDF ist hier nicht verfügbar.';return}await document.getElementById('pdf').onclick();m.textContent=document.getElementById('pdfinfo')?.textContent||''};
+try{history.replaceState({s:'home'},'')}catch(e){}
+home();
+</script>
+</body>
+</html>
