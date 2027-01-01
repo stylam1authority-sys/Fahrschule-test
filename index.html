@@ -25,6 +25,7 @@ main{width:100%;padding:16px}
 body{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 h1{font-size:1.6rem;margin:4px 0 12px}h2{font-size:1.15rem;margin:20px 0 8px}
 input,button{font:inherit}
+#app label[for=n],#app label[for=d],#app label[for=a],#app label[for=u]{font-size:1.12em;color:var(--titel,inherit);font-weight:600}
 label{display:block;margin-top:10px}
 input,select{font:inherit;min-height:52px}
 input,select{width:100%;padding:14px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
@@ -138,6 +139,7 @@ function anzeigen(){
  t?root.setAttribute('data-theme',t):root.removeAttribute('data-theme');
  ['bg','card','ink','mute','line','blue','on'].forEach(v=>root.style.removeProperty('--'+v));
  opt.bg='';
+ opt.akzent?root.style.setProperty('--titel',opt.akzent):root.style.removeProperty('--titel');
  if(opt.akzent){const n=parseInt(opt.akzent.slice(1),16),hell=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>160;
   root.style.setProperty('--blue',opt.akzent);root.style.setProperty('--on',hell?'#000':'#fff')}
  if(!opt.bg)return;
@@ -377,7 +379,7 @@ function oben(l){app.insertAdjacentHTML('afterbegin','<button class="main" id="r
 function home(vor){
  verlauf('home');
  const names=Object.keys(data).sort((a,b)=>a.localeCompare(b,'de'));
- app.innerHTML='<div class="top"><h1>Neue Fahrstunde</h1><button class="sec" id="set" aria-label="Einstellungen" style="font-size:1.6rem;min-width:52px;padding:0">⚙</button></div><label for="n">Fahrschüler</label><input id="n" autocomplete="off"><div id="vs"></div><label for="d">Datum</label><input id="d" type="date"><label for="a">Art der Fahrstunde</label><select id="a"><option value="ÜF">Übungsfahrt (ÜF)</option><optgroup label="Sonderfahrt (SF)"><option value="SF/NF">SF: Nachtfahrt (NF)</option><option value="SF/AB">SF: Autobahn (AB)</option><option value="SF/ÜL">SF: Überland (ÜL)</option></optgroup></select><label for="u">Dauer</label><select id="u"><option value="1">1 × 45 Minuten</option><option value="2">2 × 45 Minuten</option><option value="3">3 × 45 Minuten</option><option value="4">4 × 45 Minuten</option></select><label style="display:flex;gap:10px;align-items:center;margin-top:16px"><input type="checkbox" id="gpsan" style="width:28px;min-height:28px;flex:none">Strecke per GPS aufzeichnen (Fahrschüler ist einverstanden)</label><button class="main" id="go">Fahrstunde starten</button>'+(names.length?'<h2>Fahrschüler</h2><div class="grid">'+names.map((n,i)=>{const w=werte(data[n]),f=balken(w.reife);return '<button class="sec" style="padding:10px 14px" data-i="'+i+'">'+esc(n)+' <small>('+data[n].reduce((s,l)=>s+(l[0][4]||1),0)+' Std.)</small><div class="bar" style="margin:8px 0 4px"><i style="width:'+w.reife+'%;background:'+f+'"></i></div><small>Prüfungsreife '+w.reife+' %'+(w.reife>=90&&w.offen.length?' · ⚠ kritische Themen offen':'')+'</small></button>'}).join('')+'</div>':'');
+ app.innerHTML='<div class="top"><h1>Neue Fahrstunde</h1><button class="sec" id="set" aria-label="Einstellungen" style="font-size:1.6rem;min-width:52px;padding:0">⚙</button></div><label for="n">Fahrschüler</label><input id="n" autocomplete="off"><div id="vs"></div><label for="d">Datum</label><input id="d" type="date"><label for="a">Art der Fahrstunde</label><select id="a"><option value="ÜF">Übungsfahrt (ÜF)</option><optgroup label="Sonderfahrt (SF)"><option value="SF/NF">SF: Nachtfahrt (NF)</option><option value="SF/AB">SF: Autobahn (AB)</option><option value="SF/ÜL">SF: Überland (ÜL)</option></optgroup></select><label for="u">Dauer</label><select id="u"><option value="1">1 × 45 Minuten</option><option value="2">2 × 45 Minuten</option><option value="3">3 × 45 Minuten</option><option value="4">4 × 45 Minuten</option></select><label style="display:flex;gap:10px;align-items:center;margin-top:16px;font-size:.78em;opacity:.85"><input type="checkbox" id="gpsan" style="width:28px;min-height:28px;flex:none">Strecke per GPS aufzeichnen (Fahrschüler ist einverstanden)</label><button class="main" id="go">Fahrstunde starten</button>'+(names.length?'<h2>Fahrschüler</h2><div class="grid">'+names.map((n,i)=>{const w=werte(data[n]),f=balken(w.reife);return '<button class="sec" style="padding:10px 14px" data-i="'+i+'">'+esc(n)+' <small>('+data[n].reduce((s,l)=>s+(l[0][4]||1),0)+' Std.)</small><div class="bar" style="margin:8px 0 4px"><i style="width:'+w.reife+'%;background:'+f+'"></i></div><small>Prüfungsreife '+w.reife+' %'+(w.reife>=90&&w.offen.length?' · ⚠ kritische Themen offen':'')+'</small></button>'}).join('')+'</div>':'');
  const d=document.getElementById('d'),a=document.getElementById('a'),u=document.getElementById('u');d.value=heute();
  const n=document.getElementById('n'),l=laufend(),go=document.getElementById('go');
  if(vor)n.value=vor;
