@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fahrstunden-Driver GPS-Test</title>
+<title>Fahrstunden-Driver</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1457a8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <meta name="claude:search" content="Eine App für Fahrlehrer: Verkehrssituationen während der Fahrstunde per Kachel bewerten. Danach zeigt sie eine Auswertung der Stunde und eine Schätzung zur Prüfungsreife. Große Tasten für Tablet und Smartphone.">
@@ -406,5 +412,6 @@ document.getElementById('drucker').onclick=async()=>{const m=document.getElement
 try{history.replaceState({s:'home'},'')}catch(e){}
 home();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
