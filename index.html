@@ -76,10 +76,22 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head>
 <body>
 <div id="start" role="presentation" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#1457a8;color:#fff;transition:opacity .4s;font-family:Barlow,system-ui,sans-serif">
-<img src="icon-192.png" alt="" width="120" height="120" style="border-radius:28px;box-shadow:0 8px 28px #0005">
-<div style="font-size:30px;font-weight:700">Fahrstunden-Driver</div>
+<style>
+@keyframes sPop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes sLenk{0%{transform:rotate(0)}25%{transform:rotate(-70deg)}60%{transform:rotate(55deg)}80%{transform:rotate(-14deg)}100%{transform:rotate(0)}}
+@keyframes sRing{0%{transform:scale(.8);opacity:.7}100%{transform:scale(2);opacity:0}}
+@keyframes sText{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sWeg{to{stroke-dashoffset:-48}}
+#start:not(.an) *{animation-play-state:paused!important}
+#sLogo{position:relative;width:150px;height:150px;animation:sPop .7s ease-out both}
+#sLogo i{position:absolute;inset:0;border:3px solid #fff;border-radius:50%;opacity:0;animation:sRing 1.4s ease-out .7s 2}
+#sLogo svg{position:relative;width:100%;height:100%;animation:sLenk 1.8s ease-in-out .6s both}
+</style>
+<div id="sLogo"><i></i><svg viewBox="0 0 512 512" fill="none" stroke="#fff" stroke-linecap="round" aria-hidden="true"><circle cx="256" cy="256" r="133" stroke-width="34"/><path d="M135 256H377M256 262V377" stroke-width="30"/><circle cx="256" cy="256" r="30" fill="#fff" stroke="none"/></svg></div>
+<div style="font-size:30px;font-weight:700;animation:sText .6s ease-out .5s both">Fahrstunden-Driver</div>
+<svg width="220" height="6" aria-hidden="true"><path d="M3 3H217" stroke="#fff" stroke-width="5" stroke-dasharray="14 10" style="animation:sWeg .7s linear infinite"/></svg>
 </div>
-<script>(()=>{const e=document.getElementById('start');const weg=()=>{e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.remove(),400)};e.onclick=weg;setTimeout(weg,3000)})();</script>
+<script>(()=>{const e=document.getElementById('start');const weg=()=>{e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.remove(),400)};e.onclick=weg;const los=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{e.classList.add('an');setTimeout(weg,3000)}));const bereit=()=>{if(document.visibilityState==='visible')los();else document.addEventListener('visibilitychange',bereit,{once:true})};if(document.readyState==='complete')bereit();else addEventListener('load',bereit)})();</script>
 <div style="padding:8px 16px 0;display:flex"><button class="sec" id="zur" hidden>← Zurück</button><span id="rechts" style="margin-left:auto" hidden><button class="sec" id="haus" aria-label="Startseite" style="font-size:1.4rem;width:56px;height:56px;padding:0;vertical-align:top;line-height:1">🏠</button><button class="sec" id="drucker" aria-label="Drucken" style="font-size:1.4rem;width:56px;height:56px;padding:0;margin-left:8px;vertical-align:top;line-height:1">🖨️</button><button class="sec" id="neu" aria-label="Neue Fahrstunde" style="font-size:1.8rem;width:56px;height:56px;padding:0;margin-left:8px;vertical-align:top;line-height:1">+</button></span></div>
 <p id="meldung" aria-live="polite" style="margin:0;padding:4px 16px 0;text-align:right"></p>
 <main id="app"></main>
