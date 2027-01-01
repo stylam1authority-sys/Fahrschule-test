@@ -157,7 +157,7 @@ function datenKlick(){
  $('sichern').onclick=async()=>{
   if(!dl){info.textContent='Speichern ist in dieser Ansicht nicht möglich.';return}
   try{
-   await dl.save({filename:'Fahrstunden-Sicherung-'+heute()+'.json',data:JSON.stringify({app:'fahrstunden-driver',daten:data,einstellungen:opt})});
+   await dl.save({filename:'Fahrstunden-Sicherung-'+heute()+'.json',data:new Blob([JSON.stringify({app:'fahrstunden-driver',daten:data,einstellungen:opt})],{type:'application/json'})});
    info.textContent='Sicherung erstellt: '+Object.keys(data).length+' Fahrschüler.';
   }catch(e){info.textContent='Die Datei wurde nicht gespeichert.'}
  };
@@ -467,5 +467,116 @@ try{history.replaceState({s:'home'},'')}catch(e){}
 home();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script id="sync">
+(()=>{
+const KEY='AIzaSyAHMMJGJYFjDvui4fZPWZg85PeHghjS0BI';
+const DB='https://firestore.googleapis.com/v1/projects/fahrstunden-driver/databases/(default)/documents/';
+const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const schreib=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let auth=lies('fahr_auth',null),token='',bis=0,laeuft=false,nochmal=false,timer=0,status='',offenBox=false;
+const fest=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const docId=n=>'s_'+[...new TextEncoder().encode(n)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const melde=t=>{status=t;const e=document.getElementById('kstatus');if(e)e.textContent=t};
+async function konto_api(pfad,body){
+ const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+pfad+'?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok)throw new Error(j.error&&j.error.message||'FEHLER');return j;
+}
+async function hole(){
+ if(token&&Date.now()<bis)return token;
+ const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.rt)});
+ const j=await r.json();
+ if(!r.ok){if(r.status==400){auth=null;localStorage.removeItem('fahr_auth')}throw new Error('ANMELDUNG')}
+ token=j.id_token;bis=Date.now()+(j.expires_in-60)*1000;auth.rt=j.refresh_token;schreib('fahr_auth',auth);return token;
+}
+async function db(method,pfad,body){
+ const r=await fetch(DB+pfad,{method,headers:{Authorization:'Bearer '+await hole(),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ if(!r.ok)throw new Error(r.status==403?'REGELN':'DB'+r.status);
+ return r.json();
+}
+/* Drei-Wege-Abgleich: basis = Stand beim letzten Abgleich. Was dort war und auf einer Seite fehlt, wurde gelöscht. */
+function mische(lokal,fern,basis){
+ const s=a=>new Map((a||[]).map(l=>[JSON.stringify(l),l])),L=s(lokal),F=s(fern),B=s(basis),m=new Map([...F,...L]);
+ return [...m].filter(([k])=>!(B.has(k)&&!(L.has(k)&&F.has(k)))).map(x=>x[1]).sort((a,b)=>String(a[0][2]).localeCompare(String(b[0][2])));
+}
+async function abgleich(){
+ if(!auth)return;
+ if(laeuft){nochmal=true;return}
+ if(laufend()){melde('Synchronisierung folgt nach der laufenden Fahrstunde.');return}
+ laeuft=true;melde('Synchronisiere …');
+ try{
+  const uid=auth.uid,wurzel='nutzer/'+uid;
+  const antwort=await db('POST',wurzel+':runQuery',{structuredQuery:{from:[{collectionId:'stand'}]}});
+  if(!auth||auth.uid!==uid||laufend())return;
+  const fern={};for(const x of antwort)if(x.document)fern[x.document.name.split('/').pop()]={t:x.document.updateTime,v:JSON.parse(x.document.fields.json.stringValue)};
+  let basis=lies('fahr_basis',null);if(!basis||basis.uid!==uid)basis={uid,s:{},e:null};
+  const auftraege=[];let geaendert=false;
+  const namen=new Set([...Object.keys(data),...Object.keys(basis.s),...Object.entries(fern).filter(([id])=>id!='einstellungen').map(([,d])=>d.v.name)]);
+  for(const n of namen){
+   const id=docId(n),f=fern[id],m=mische(data[n],f&&f.v.stunden,basis.s[n]);
+   if(fest(m)!==fest(data[n]||[])){geaendert=true;if(m.length)data[n]=m;else delete data[n]}
+   auftraege.push({id,f,neu:m.length?{name:n,stunden:m}:null,gleich:f?fest(f.v.stunden)===fest(m):!m.length,ok:()=>{if(m.length)basis.s[n]=m;else delete basis.s[n]}});
+  }
+  {
+   const f=fern.einstellungen,lokalNeu=basis.e!==null&&fest(opt)!==basis.e;
+   const e=f&&!lokalNeu?f.v:JSON.parse(JSON.stringify(opt));
+   if(fest(e)!==fest(opt)){Object.assign(opt,e);schreib('fahr_set',opt);anwenden();anzeigen();geaendert=true}
+   auftraege.push({id:'einstellungen',f,neu:e,gleich:!!f&&fest(f.v)===fest(e),ok:()=>{basis.e=fest(e)}});
+  }
+  schreib('fahr',data);schreib('fahr_konto',uid);
+  if(geaendert){const n=document.getElementById('n');if(document.getElementById('go')&&n&&!n.value&&document.activeElement!==n)home()}
+  for(const a of auftraege){
+   if(!a.gleich){
+    const pfad=wurzel+'/stand/'+a.id+'?'+(a.f?'currentDocument.updateTime='+encodeURIComponent(a.f.t):'currentDocument.exists=false');
+    if(a.neu)await db('PATCH',pfad,{fields:{json:{stringValue:JSON.stringify(a.neu)}}});else if(a.f)await db('DELETE',pfad);
+   }
+   a.ok();schreib('fahr_basis',basis);
+  }
+  melde('Zuletzt synchronisiert: '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr');
+ }catch(e){
+  if(e.message=='REGELN')melde('Zugriff abgelehnt. Bitte die Firestore-Regeln prüfen.');
+  else if(e.message=='ANMELDUNG'){melde('Bitte neu anmelden.');zeichne()}
+  else if(/^DB(400|409)$/.test(e.message)){nochmal=true;melde('Synchronisiere erneut …')}
+  else if(e.message=='DB404')melde('Datenbank nicht gefunden. Wurde Firestore angelegt?');
+  else melde('Nicht synchronisiert. Wird später erneut versucht.');
+ }finally{laeuft=false;if(nochmal){nochmal=false;plane(2000)}}
+}
+function plane(ms=2500){if(!auth)return;clearTimeout(timer);timer=setTimeout(abgleich,ms)}
+const save0=save;save=function(){const r=save0.apply(this,arguments);plane();return r};
+const merken0=merken;merken=function(){merken0.apply(this,arguments);plane()};
+const FEHLER={EMAIL_EXISTS:'Diese E-Mail ist schon registriert. Bitte anmelden.',INVALID_LOGIN_CREDENTIALS:'E-Mail oder Passwort ist falsch.',INVALID_EMAIL:'Die E-Mail-Adresse ist ungültig.',MISSING_PASSWORD:'Bitte ein Passwort eingeben.',OPERATION_NOT_ALLOWED:'E-Mail/Passwort ist in Firebase noch nicht aktiviert.',TOO_MANY_ATTEMPTS_TRY_LATER:'Zu viele Versuche. Bitte später erneut.'};
+function zeichne(){
+ const alt=document.getElementById('konto');if(alt)alt.remove();
+ const vor=document.getElementById('sicherung');if(!vor)return;
+ vor.insertAdjacentHTML('beforebegin','<details class="box" id="konto"'+(offenBox?' open':'')+'><summary><b>Konto und Synchronisierung</b></summary>'+(auth?'<p id="kwer"></p><div class="row"><button class="sec" id="ksync">Jetzt synchronisieren</button><button class="sec" id="kab">Abmelden</button></div>':'<p>Mit einem Konto sind Schüler, Fahrstunden und Einstellungen auf allen deinen Geräten gleich.</p><label for="kmail">E-Mail</label><input id="kmail" type="email" autocomplete="username"><label for="kpw">Passwort (mindestens 6 Zeichen)</label><input id="kpw" type="password" autocomplete="current-password"><button class="main" id="kan">Anmelden</button><div class="row"><button class="sec" id="kneu">Registrieren</button><button class="sec" id="kvergessen">Passwort vergessen</button></div>')+'<p id="kstatus" role="status"></p></details>');
+ const $=i=>document.getElementById(i);$('konto').ontoggle=()=>offenBox=$('konto').open;melde(status);
+ if(auth){
+  $('kwer').textContent='Angemeldet als '+auth.email;
+  $('ksync').onclick=abgleich;
+  $('kab').onclick=()=>{auth=null;token='';localStorage.removeItem('fahr_auth');status='Abgemeldet. Die Daten bleiben auf diesem Gerät.';zeichne()};
+  return;
+ }
+ let bestaetigt='';
+ const los=async art=>{
+  const email=$('kmail').value.trim(),password=$('kpw').value;
+  if(!email){melde('Bitte E-Mail eingeben.');return}
+  melde('Bitte warten …');
+  try{
+   if(art=='sendOobCode'){await konto_api(art,{requestType:'PASSWORD_RESET',email});melde('Falls ein Konto besteht, kommt eine E-Mail zum Zurücksetzen.');return}
+   const j=await konto_api(art,{email,password,returnSecureToken:true});
+   const alt=lies('fahr_konto','');
+   if(alt&&alt!==j.localId&&Object.keys(data).length&&bestaetigt!==j.localId){bestaetigt=j.localId;melde('Auf diesem Gerät liegen Daten eines anderen Kontos. Erneut tippen, um sie in dieses Konto zu übernehmen.');return}
+   auth={uid:j.localId,email,rt:j.refreshToken};token=j.idToken;bis=Date.now()+(j.expiresIn-60)*1000;schreib('fahr_auth',auth);
+   status='';zeichne();abgleich();
+  }catch(e){const c=String(e.message).split(' ')[0];melde(FEHLER[c]||(c=='WEAK_PASSWORD'?'Das Passwort braucht mindestens 6 Zeichen.':'Nicht möglich. Bitte Internetverbindung prüfen.'))}
+ };
+ $('kan').onclick=()=>los('signInWithPassword');$('kneu').onclick=()=>los('signUp');$('kvergessen').onclick=()=>los('sendOobCode');
+}
+const einst0=einstellungen;einstellungen=function(){einst0.apply(this,arguments);zeichne()};
+addEventListener('online',()=>plane(500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')plane(500)});
+setInterval(()=>{if(document.visibilityState=='visible')plane(0)},300000);
+plane(1000);
+})();
+</script>
 </body>
 </html>
