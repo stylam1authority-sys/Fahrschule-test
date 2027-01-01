@@ -547,7 +547,7 @@ const FEHLER={EMAIL_EXISTS:'Diese E-Mail ist schon registriert. Bitte anmelden.'
 function zeichne(){
  const alt=document.getElementById('konto');if(alt)alt.remove();
  const vor=document.getElementById('sicherung');if(!vor)return;
- vor.insertAdjacentHTML('beforebegin','<details class="box" id="konto"'+(offenBox?' open':'')+'><summary><b>Konto und Synchronisierung</b></summary>'+(auth?'<p id="kwer"></p><div class="row"><button class="sec" id="ksync">Jetzt synchronisieren</button><button class="sec" id="kab">Abmelden</button></div>':'<p>Mit einem Konto sind Schüler, Fahrstunden und Einstellungen auf allen deinen Geräten gleich.</p><label for="kmail">E-Mail</label><input id="kmail" type="email" autocomplete="username"><label for="kpw">Passwort (mindestens 6 Zeichen)</label><input id="kpw" type="password" autocomplete="current-password"><button class="main" id="kan">Anmelden</button><div class="row" style="margin-top:14px"><button class="sec" id="kneu">Registrieren</button><button class="sec" id="kvergessen">Passwort vergessen</button></div>')+'<p id="kstatus" role="status"></p></details>');
+ vor.insertAdjacentHTML('beforebegin','<details class="box" id="konto"'+(offenBox?' open':'')+'><summary><b>Konto und Synchronisierung</b></summary>'+(auth?'<p id="kwer"></p><div class="row"><button class="sec" id="ksync">Jetzt synchronisieren</button><button class="sec" id="kab">Abmelden</button></div>':'<p>Mit einem Konto sind Schüler, Fahrstunden und Einstellungen auf allen deinen Geräten gleich.</p><label for="kmail">E-Mail</label><input id="kmail" type="email" autocomplete="username"><label for="kpw">Passwort (mindestens 6 Zeichen)</label><input id="kpw" type="password" autocomplete="current-password"><button class="main" id="kan">Anmelden</button><div class="row" style="margin-top:14px"><button class="sec" id="kreg">Registrieren</button><button class="sec" id="kvergessen">Passwort vergessen</button></div>')+'<p id="kstatus" role="status"></p></details>');
  const $=i=>document.getElementById(i);$('konto').ontoggle=()=>offenBox=$('konto').open;melde(status);
  if(auth){
   $('kwer').textContent='Angemeldet als '+auth.email;
@@ -569,7 +569,7 @@ function zeichne(){
    status='';zeichne();abgleich();
   }catch(e){const c=String(e.message).split(' ')[0];melde(FEHLER[c]||(c=='WEAK_PASSWORD'?'Das Passwort braucht mindestens 6 Zeichen.':'Nicht möglich. Bitte Internetverbindung prüfen.'))}
  };
- $('kan').onclick=()=>los('signInWithPassword');$('kneu').onclick=()=>los('signUp');$('kvergessen').onclick=()=>los('sendOobCode');
+ $('kan').onclick=()=>los('signInWithPassword');$('kreg').onclick=()=>los('signUp');$('kvergessen').onclick=()=>los('sendOobCode');
 }
 const einst0=einstellungen;einstellungen=function(){einst0.apply(this,arguments);zeichne()};
 addEventListener('online',()=>plane(500));
