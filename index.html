@@ -75,6 +75,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </style>
 </head>
 <body>
+<div id="start" role="presentation" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#1457a8;color:#fff;transition:opacity .4s;font-family:Barlow,system-ui,sans-serif">
+<img src="icon-192.png" alt="" width="120" height="120" style="border-radius:28px;box-shadow:0 8px 28px #0005">
+<div style="font-size:30px;font-weight:700">Fahrstunden-Driver</div>
+</div>
+<script>(()=>{const e=document.getElementById('start');const weg=()=>{e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.remove(),400)};e.onclick=weg;setTimeout(weg,3000)})();</script>
 <div style="padding:8px 16px 0;display:flex"><button class="sec" id="zur" hidden>← Zurück</button><span id="rechts" style="margin-left:auto" hidden><button class="sec" id="haus" aria-label="Startseite" style="font-size:1.4rem;width:56px;height:56px;padding:0;vertical-align:top;line-height:1">🏠</button><button class="sec" id="drucker" aria-label="Drucken" style="font-size:1.4rem;width:56px;height:56px;padding:0;margin-left:8px;vertical-align:top;line-height:1">🖨️</button><button class="sec" id="neu" aria-label="Neue Fahrstunde" style="font-size:1.8rem;width:56px;height:56px;padding:0;margin-left:8px;vertical-align:top;line-height:1">+</button></span></div>
 <p id="meldung" aria-live="polite" style="margin:0;padding:4px 16px 0;text-align:right"></p>
 <main id="app"></main>
