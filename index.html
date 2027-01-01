@@ -146,10 +146,28 @@ function anzeigen(){
  for(const k in v)root.style.setProperty('--'+k,v[k]);
 }
 function merken(){try{localStorage.setItem('fahr_set',JSON.stringify(opt))}catch(e){}anzeigen()}
+const APP_VERSION='1.0.0';
+function ueberKlick(){
+ const ok=document.getElementById('ok');
+ ok.insertAdjacentHTML('beforebegin','<details class="box" id="ueber"><summary><b>Über diese App</b></summary><p><b>Fahrstunden-Driver</b><br>Installierte Version: '+APP_VERSION+'</p><button class="sec" id="upd">Auf Updates prüfen</button><p id="updinfo" role="status"></p><p><b>Hersteller</b><br>Cihan Özerden</p><p><b>Support</b><br>support@fahrstunden-driver.de</p></details>');
+ const b=document.getElementById('upd'),info=document.getElementById('updinfo');let neu='';
+ b.onclick=async()=>{
+  b.disabled=true;
+  try{
+   if(neu){info.textContent='Wird aktualisiert …';const r=await fetch('./',{cache:'reload'});if(!r.ok)throw 0;location.reload();return}
+   info.textContent='Suche läuft …';
+   const r=await fetch('index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+   const m=(await r.text()).match(/const APP_VERSION='([\d.]+)'/);if(!m)throw 0;
+   if(m[1].localeCompare(APP_VERSION,undefined,{numeric:true})>0){neu=m[1];info.textContent='Version '+neu+' ist verfügbar.';b.textContent='Jetzt aktualisieren'}
+   else info.textContent='Die App ist auf dem neuesten Stand.';
+  }catch(e){info.textContent='Prüfung nicht möglich. Bitte Internetverbindung prüfen.'}
+  b.disabled=false;
+ };
+}
 function einstellungen(){
  verlauf('einstellungen');
  app.innerHTML='<h1>Einstellungen</h1><h2>Anzeige</h2><div class="box"><b>Modus</b><div class="row">'+[['hell','Hell'],['dunkel','Dunkel'],['auto','Automatisch']].map(([v,t])=>'<button class="sec wahl" data-m="'+v+'" aria-pressed="'+(opt.modus==v&&!opt.bg)+'">'+t+'</button>').join('')+'</div></div><div class="box"><b>Farben</b><label for="bg">Akzentfarbe</label><input type="color" id="bg" value="'+(opt.akzent||'#1457a8')+'">'+['0–49 %','50–69 %','70–89 %','90–100 %'].map((t,i)=>'<label for="f'+i+'">Balken '+t+'</label><input type="color" id="f'+i+'" data-f="'+i+'" value="'+opt.farben[i]+'"><div class="bar"><i id="p'+i+'" style="width:100%;background:'+balken([0,50,70,90][i])+'"></i></div>').join('')+'<button class="main sec" id="std">Standardfarben wiederherstellen</button></div><h2>Bewertung</h2><div class="box"><b>Gesamtbewertung: letzte Fahrstunden (à 45 Min.)</b><div class="row" style="grid-template-columns:repeat(4,1fr)">'+[4,6,8,10].map(z=>'<button class="sec wahl" data-z="'+z+'" aria-pressed="'+(opt.anzahl==z)+'">'+z+'</button>').join('')+'</div></div>'+rechenHtml()+'<div class="box"><b>Aus der Prüfungsreife ausschließen</b>'+Object.entries(GRUPPEN).map(([k,g])=>'<button class="main sec wahl" data-g="'+k+'" aria-pressed="'+opt.aus.includes(k)+'">'+(opt.aus.includes(k)?'✓ ':'')+g[0]+'</button>').join('')+'</div>'+kompHtml()+orteHtml()+'<h2>Hilfe/Info</h2><details class="box" id="hilfe"><summary><b>So wird bewertet</b></summary><div id="htext"></div></details><button class="main" id="ok">Fertig</button>';
- kompKlick();orteKlick();hilfeKlick();
+ kompKlick();orteKlick();hilfeKlick();ueberKlick();
  app.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{opt.modus=x.dataset.m;opt.bg='';merken();einstellungen()});
  document.getElementById('bg').oninput=e=>{opt.akzent=e.target.value;merken()};
  app.querySelectorAll('[data-f]').forEach(x=>x.oninput=()=>{const i=+x.dataset.f;opt.farben[i]=x.value;merken();document.getElementById('p'+i).style.background=balken([0,50,70,90][i])});
